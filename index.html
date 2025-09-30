@@ -1,0 +1,1048 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplikasi Tabungan Sekolah</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons (for aesthetic) -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7f9fb;
+        }
+        .sidebar {
+            transition: width 0.3s ease;
+        }
+        .main-content {
+            transition: margin-left 0.3s ease;
+        }
+        /* Custom scrollbar for better look */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background-color: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-track {
+            background-color: #f1f5f9;
+        }
+        /* Style for active menu item */
+        .nav-item.active {
+            background-color: #1d4ed8;
+            color: white;
+            box-shadow: 0 4px 6px -1px rgba(29, 78, 216, 0.1), 0 2px 4px -2px rgba(29, 78, 216, 0.1);
+        }
+        .nav-item.disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body class="flex min-h-screen">
+
+    <!-- Sidebar (Menu Navigasi) -->
+    <aside id="sidebar" class="sidebar w-64 bg-gray-800 text-white flex flex-col fixed h-full z-30 shadow-2xl">
+        <div class="p-6 text-2xl font-bold text-blue-400 border-b border-gray-700">
+            <span class="inline-block"><i data-lucide="piggy-bank" class="w-6 h-6 mr-2 inline-block"></i> <span id="app-name-display">Tabungan Sekolah</span></span>
+            <p id="app-address-display" class="text-xs font-normal text-gray-400 mt-1 truncate">Loading Address...</p>
+        </div>
+        <nav class="flex-grow p-4 space-y-2 overflow-y-auto">
+            <a href="#" data-menu="dashboard" class="nav-item flex items-center p-3 rounded-xl hover:bg-gray-700 active:bg-blue-600 transition duration-150 active">
+                <i data-lucide="layout-dashboard" class="w-5 h-5 mr-3"></i> Dashboard
+            </a>
+            <a href="#" data-menu="data_siswa" class="nav-item flex items-center p-3 rounded-xl hover:bg-gray-700">
+                <i data-lucide="users" class="w-5 h-5 mr-3"></i> Data Siswa
+            </a>
+            <a href="#" data-menu="transaksi" class="nav-item flex items-center p-3 rounded-xl hover:bg-gray-700">
+                <i data-lucide="wallet" class="w-5 h-5 mr-3"></i> Transaksi
+            </a>
+            <a href="#" data-menu="laporan" class="nav-item flex items-center p-3 rounded-xl hover:bg-gray-700">
+                <i data-lucide="file-text" class="w-5 h-5 mr-3"></i> Laporan Keuangan
+            </a>
+            <a href="#" data-menu="pengaturan" class="nav-item flex items-center p-3 rounded-xl hover:bg-gray-700">
+                <i data-lucide="settings" class="w-5 h-5 mr-3"></i> Pengaturan
+            </a>
+        </nav>
+        <!-- START: Status Sistem Baru -->
+        <div class="p-4 border-t border-gray-700 text-sm">
+            <p class="text-gray-400">Peran: <span id="user-role-display" class="text-white">Belum Login</span></p>
+            <p class="text-gray-400 mb-2">User ID: <span id="user-id" class="text-white">Loading...</span></p>
+            <div class="flex items-center text-xs font-semibold text-gray-400">
+                Status Sistem: 
+                <span id="system-ready-status" class="ml-2 px-2 py-0.5 rounded-full bg-red-500 text-white">TIDAK AKTIF</span>
+            </div>
+        </div>
+        <!-- END: Status Sistem Baru -->
+    </aside>
+
+    <!-- Main Content Area -->
+    <main id="main-content" class="main-content flex-grow ml-64 p-8">
+        <header class="mb-8 border-b pb-4 sticky top-0 bg-white z-20">
+            <h1 id="page-title" class="text-3xl font-extrabold text-gray-900">Dashboard</h1>
+        </header>
+
+        <!-- Dynamic Content Area -->
+        <div id="content-area">
+            <!-- Content will be rendered here -->
+        </div>
+
+        <!-- Notification Toast (for transaction success/error) -->
+        <div id="notification-toast" class="fixed bottom-5 right-5 z-50 transition-opacity duration-300 opacity-0 pointer-events-none">
+            <div id="toast-message" class="bg-green-600 text-white p-4 rounded-xl shadow-lg flex items-center space-x-3">
+                <i data-lucide="check-circle" class="w-6 h-6"></i>
+                <span>Operasi berhasil!</span>
+            </div>
+        </div>
+    </main>
+
+    <!-- MODAL LOGIN -->
+    <div id="login-modal" class="fixed inset-0 bg-gray-900 bg-opacity-75 flex items-center justify-center z-50">
+        <div class="bg-white p-8 rounded-xl shadow-2xl w-full max-w-sm">
+            <div class="text-center mb-6">
+                <i data-lucide="lock" class="w-10 h-10 text-blue-600 mx-auto mb-3"></i>
+                <h2 class="text-2xl font-bold text-gray-800">Akses Aplikasi</h2>
+                <p class="text-sm text-gray-500">Masukkan username dan password Anda.</p>
+            </div>
+            <form id="login-form">
+                <div class="mb-4">
+                    <label for="login-username" class="block text-sm font-medium text-gray-700 mb-1">Username</label>
+                    <!-- Coba gunakan 'admin' atau 'teller' -->
+                    <input type="text" id="login-username" required class="w-full px-4 py-2 border border-gray-300 rounded-xl focus:ring-blue-500 focus:border-blue-500">
+                </div>
+                <div class="mb-6">
+                    <label for="login-password" class="block text-sm font-medium text-gray-700 mb-1">Password</label>
+                    <!-- Password untuk admin: 'admin123', untuk teller: 'teller123' -->
+                    <input type="password" id="login-password" required class="w-full px-4 py-2 border border-gray-300 rounded-xl focus:ring-blue-500 focus:border-blue-500">
+                </div>
+                <button type="submit" class="w-full px-5 py-3 text-white bg-blue-600 rounded-xl hover:bg-blue-700 transition duration-150 font-semibold">Login</button>
+            </form>
+            <p id="login-error-msg" class="text-red-600 text-center mt-4 hidden">Username atau password salah.</p>
+            <p class="text-xs text-gray-400 text-center mt-3">Demo User: Admin (admin/admin123) atau Teller (teller/teller123)</p>
+        </div>
+    </div>
+    
+    <!-- Modal for Adding/Editing Student -->
+    <div id="student-modal" class="fixed inset-0 bg-gray-900 bg-opacity-75 flex items-center justify-center z-50 hidden">
+        <div class="bg-white p-8 rounded-xl shadow-2xl w-full max-w-md">
+            <h2 id="modal-title" class="text-2xl font-bold mb-6 text-gray-800">Tambah Siswa Baru</h2>
+            <form id="student-form">
+                <input type="hidden" id="student-id-input">
+                <div class="mb-4">
+                    <label for="nis-input" class="block text-sm font-medium text-gray-700 mb-1">NIS (Nomor Induk Siswa)</label>
+                    <input type="text" id="nis-input" required class="w-full px-4 py-2 border border-gray-300 rounded-xl focus:ring-blue-500 focus:border-blue-500">
+                    <p id="nis-error" class="text-red-500 text-sm mt-1 hidden">NIS sudah terdaftar.</p>
+                </div>
+                <div class="mb-4">
+                    <label for="name-input" class="block text-sm font-medium text-gray-700 mb-1">Nama Lengkap</label>
+                    <input type="text" id="name-input" required class="w-full px-4 py-2 border border-gray-300 rounded-xl focus:ring-blue-500 focus:border-blue-500">
+                </div>
+                <div class="mb-6">
+                    <label for="class-input" class="block text-sm font-medium text-gray-700 mb-1">Kelas</label>
+                    <input type="text" id="class-input" required class="w-full px-4 py-2 border border-gray-300 rounded-xl focus:ring-blue-500 focus:border-blue-500" placeholder="Contoh: 7A, 8B, 9C">
+                </div>
+                <div class="flex justify-end space-x-3">
+                    <button type="button" onclick="closeModal('student-modal')" class="px-5 py-2 text-gray-700 bg-gray-200 rounded-xl hover:bg-gray-300 transition duration-150">Batal</button>
+                    <button type="submit" class="px-5 py-2 text-white bg-blue-600 rounded-xl hover:bg-blue-700 transition duration-150">Simpan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Modal for Transaction (Setoran/Penarikan) -->
+    <div id="transaction-modal" class="fixed inset-0 bg-gray-900 bg-opacity-75 flex items-center justify-center z-50 hidden">
+        <div class="bg-white p-8 rounded-xl shadow-2xl w-full max-w-lg">
+            <h2 id="transaction-modal-title" class="text-2xl font-bold mb-6 text-gray-800">Transaksi Baru</h2>
+            <form id="transaction-form">
+                <div class="mb-4">
+                    <label for="transaction-type-input" class="block text-sm font-medium text-gray-700 mb-1">Jenis Transaksi</label>
+                    <select id="transaction-type-input" required class="w-full px-4 py-2 border border-gray-300 rounded-xl focus:ring-blue-500 focus:border-blue-500 bg-white">
+                        <option value="SETORAN">Setoran (Menambah Saldo)</option>
+                        <option value="PENARIKAN">Penarikan (Mengurangi Saldo)</option>
+                    </select>
+                </div>
+
+                <div class="mb-4">
+                    <label for="student-search-input" class="block text-sm font-medium text-gray-700 mb-1">Cari Siswa (NIS atau Nama)</label>
+                    <input type="text" id="student-search-input" placeholder="Masukkan NIS atau Nama Siswa..." class="w-full px-4 py-2 border border-gray-300 rounded-xl focus:ring-blue-500 focus:border-blue-500">
+                    
+                    <!-- Student Selection List -->
+                    <div id="student-selection-list" class="mt-2 max-h-40 overflow-y-auto border border-gray-200 rounded-xl hidden bg-white shadow-md">
+                        <!-- Search results will appear here -->
+                    </div>
+                    <input type="hidden" id="selected-student-id">
+                    <div id="selected-student-info" class="mt-2 p-3 bg-blue-50 border border-blue-200 rounded-xl hidden">
+                        <!-- Selected student info and current balance -->
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label for="amount-input" class="block text-sm font-medium text-gray-700 mb-1">Jumlah (Rp)</label>
+                    <input type="number" id="amount-input" required min="1000" class="w-full px-4 py-2 border border-gray-300 rounded-xl focus:ring-blue-500 focus:border-blue-500">
+                </div>
+                
+                <div id="withdrawal-warning" class="text-red-600 p-2 bg-red-100 rounded-xl mb-4 hidden">
+                    Peringatan: Jumlah penarikan melebihi saldo saat ini.
+                </div>
+
+                <div class="flex justify-end space-x-3">
+                    <button type="button" onclick="closeModal('transaction-modal')" class="px-5 py-2 text-gray-700 bg-gray-200 rounded-xl hover:bg-gray-300 transition duration-150">Batal</button>
+                    <button type="submit" id="submit-transaction-btn" class="px-5 py-2 text-white bg-blue-600 rounded-xl hover:bg-blue-700 transition duration-150 disabled:opacity-50" disabled>Catat Transaksi</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Firebase SDKs -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, onSnapshot, doc, setDoc, updateDoc, deleteDoc, query, where, runTransaction, serverTimestamp, setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Variabel Firebase Global
+        let app, db, auth;
+        let userId = null;
+        let isAuthReady = false;
+        
+        // --- GLOBAL STATE UNTUK OTORISASI & KESIAPAN SISTEM ---
+        window.isLoggedIn = false;
+        // Status Kesiapan Data Awal (true jika data students & transactions sudah dimuat minimal 1x)
+        window.isDataLoaded = false; 
+        
+        // Role: 'Admin' (Pengawas) atau 'Operator' (Teller)
+        window.currentUserRole = null; 
+
+        // Konfigurasi Pengguna Mock (Username/Password untuk Simulasi Login)
+        const MOCK_USERS = {
+            'admin': { username: 'admin', password: 'admin123', role: 'Admin', roleDisplay: 'Pengawas (Admin)' },
+            'teller': { username: 'teller', password: 'teller123', role: 'Operator', roleDisplay: 'Teller (Operator)' }
+        };
+
+        // Penyimpanan Data Global
+        window.students = {}; // { docId: studentObject, ... }
+        window.transactions = []; // [ transactionObject, ... ]
+        // Pengaturan Aplikasi
+        window.appSettings = { appName: 'Aplikasi Tabungan Sekolah', address: 'Jl. Utama No. 1' };
+        let totalBalance = 0;
+        let selectedStudentData = null; // Data siswa yang dipilih di modal transaksi
+
+        // --- KONSTANTA PATH FIREBASE ---
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const STUDENTS_PATH = () => `artifacts/${appId}/public/data/students`;
+        const TRANSACTIONS_PATH = () => `artifacts/${appId}/public/data/transactions`;
+        const SETTINGS_PATH = () => `artifacts/${appId}/public/data/settings`;
+        const APP_INFO_DOC_ID = 'app_info';
+
+        // --- INISIALISASI FIREBASE DAN AUTENTIKASI ---
+        async function initializeFirebase() {
+            try {
+                const firebaseConfig = JSON.parse(typeof __firebase_config !== 'undefined' ? __firebase_config : '{}');
+                const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+                if (Object.keys(firebaseConfig).length === 0) {
+                    console.error("Firebase config is missing. Data persistence will not work.");
+                } 
+                
+                app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+                setLogLevel('error');
+
+                // Dapatkan ID pengguna dari Firebase
+                await new Promise(resolve => {
+                    onAuthStateChanged(auth, async (user) => {
+                        if (!user) {
+                            if (initialAuthToken) {
+                                try {
+                                    await signInWithCustomToken(auth, initialAuthToken);
+                                } catch (e) {
+                                    console.error("Error signing in with custom token, signing in anonymously.", e);
+                                    await signInAnonymously(auth);
+                                }
+                            } else {
+                                await signInAnonymously(auth);
+                            }
+                        }
+                        userId = auth.currentUser?.uid || crypto.randomUUID();
+                        isAuthReady = true;
+                        document.getElementById('user-id').textContent = userId; // Show full ID
+                        console.log("Firebase Auth Ready. User ID:", userId);
+                        
+                        // Update status visual setelah Auth siap
+                        document.getElementById('system-ready-status').textContent = 'AUTH SIAP';
+                        document.getElementById('system-ready-status').classList.remove('bg-red-500');
+                        document.getElementById('system-ready-status').classList.add('bg-yellow-500');
+
+                        resolve();
+                    });
+                });
+                
+            } catch (e) {
+                console.error("Failed to initialize Firebase:", e);
+            }
+        }
+
+        // --- DATA LISTENERS ---
+        function startDataListeners() {
+            if (!db || !isAuthReady || !window.isLoggedIn) return;
+
+            // Flag untuk melacak pemuatan awal
+            let initialStudentLoadComplete = false;
+            let initialTransactionLoadComplete = false;
+
+            const checkReady = () => {
+                if (initialStudentLoadComplete && initialTransactionLoadComplete && !window.isDataLoaded) {
+                    window.isDataLoaded = true;
+                    // System is fully ready: Update UI status
+                    document.getElementById('system-ready-status').textContent = 'SIAP';
+                    document.getElementById('system-ready-status').classList.remove('bg-yellow-500');
+                    document.getElementById('system-ready-status').classList.add('bg-green-600');
+                    showToast("Sistem siap digunakan! Selamat datang di Dashboard.");
+                    renderActiveMenu('dashboard'); // Force re-render dashboard now that data is loaded
+                }
+            };
+
+
+            // 1. Dengarkan Data Siswa (Real-time)
+            const studentsRef = collection(db, STUDENTS_PATH());
+            onSnapshot(studentsRef, (snapshot) => {
+                window.students = {};
+                totalBalance = 0;
+                snapshot.docs.forEach(doc => {
+                    const data = doc.data();
+                    window.students[doc.id] = { id: doc.id, ...data };
+                    totalBalance += data.currentBalance || 0;
+                });
+                console.log("Students data updated. Total Students:", Object.keys(window.students).length);
+                initialStudentLoadComplete = true; // Tandai siswa sudah dimuat minimal 1x
+                checkReady();
+                // Selalu render ulang menu saat data berubah, jika sistem sudah siap
+                if (window.isDataLoaded) {
+                    renderActiveMenu(document.querySelector('.nav-item.active')?.dataset.menu || 'dashboard');
+                }
+            }, (error) => {
+                console.error("Error fetching students:", error);
+                showToast("Gagal memuat data siswa.", 'bg-red-600');
+            });
+
+            // 2. Dengarkan Data Transaksi (Real-time)
+            const transactionsRef = collection(db, TRANSACTIONS_PATH());
+            onSnapshot(query(transactionsRef), (snapshot) => {
+                window.transactions = [];
+                snapshot.docs.forEach(doc => {
+                    window.transactions.push({ id: doc.id, ...doc.data() });
+                });
+                // Urutkan berdasarkan timestamp menurun
+                window.transactions.sort((a, b) => (b.timestamp?.toMillis() || 0) - (a.timestamp?.toMillis() || 0));
+                console.log("Transactions data updated. Total Transactions:", window.transactions.length);
+                initialTransactionLoadComplete = true; // Tandai transaksi sudah dimuat minimal 1x
+                checkReady();
+                // Selalu render ulang menu saat data berubah, jika sistem sudah siap
+                if (window.isDataLoaded) {
+                    renderActiveMenu(document.querySelector('.nav-item.active')?.dataset.menu || 'dashboard');
+                }
+            }, (error) => {
+                console.error("Error fetching transactions:", error);
+                showToast("Gagal memuat data transaksi.", 'bg-red-600');
+            });
+            
+            // 3. Dengarkan Pengaturan Aplikasi (Real-time)
+            const appInfoRef = doc(db, SETTINGS_PATH(), APP_INFO_DOC_ID);
+            onSnapshot(appInfoRef, (docSnapshot) => {
+                if (docSnapshot.exists()) {
+                    const data = docSnapshot.data();
+                    window.appSettings = { 
+                        appName: data.appName || window.appSettings.appName, 
+                        address: data.address || window.appSettings.address 
+                    };
+                }
+                // Update UI elements immediately
+                updateAppHeaderDisplay(); 
+            }, (error) => {
+                console.error("Error fetching app settings:", error);
+                showToast("Gagal memuat pengaturan aplikasi.", 'bg-red-600');
+            });
+        }
+
+
+        // --- FUNGSI UTILITY ---
+        window.formatCurrency = (amount) => {
+            return new Intl.NumberFormat('id-ID', {
+                style: 'currency',
+                currency: 'IDR',
+                minimumFractionDigits: 0
+            }).format(amount);
+        };
+
+        window.formatDate = (timestamp) => {
+            if (!timestamp) return '-';
+            const date = timestamp.toDate ? timestamp.toDate() : new Date(timestamp);
+            return date.toLocaleDateString('id-ID', {
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        };
+
+        window.showToast = (message, bgColor = 'bg-green-600') => {
+            const toast = document.getElementById('notification-toast');
+            const toastMessage = document.getElementById('toast-message');
+            
+            toastMessage.className = `p-4 rounded-xl shadow-lg flex items-center space-x-3 ${bgColor} text-white`;
+            toastMessage.innerHTML = `<i data-lucide="${bgColor.includes('red') ? 'x-circle' : 'check-circle'}" class="w-6 h-6"></i> <span>${message}</span>`;
+            
+            // Render ulang ikon lucide di dalam toast
+            lucide.createIcons();
+
+            toast.classList.remove('opacity-0', 'pointer-events-none');
+            toast.classList.add('opacity-100');
+
+            setTimeout(() => {
+                toast.classList.remove('opacity-100');
+                toast.classList.add('opacity-0', 'pointer-events-none');
+            }, 3000);
+        };
+
+        window.openModal = (id) => {
+            document.getElementById(id).classList.remove('hidden');
+        };
+
+        window.closeModal = (id) => {
+            document.getElementById(id).classList.add('hidden');
+        };
+        
+        // Fungsi untuk memperbarui tampilan header
+        function updateAppHeaderDisplay() {
+            document.getElementById('app-name-display').textContent = window.appSettings.appName;
+            document.getElementById('app-address-display').textContent = window.appSettings.address;
+            document.title = window.appSettings.appName;
+        }
+
+        // --- LOGIC OTORISASI SIMULASI (LOGIN) ---
+        
+        document.getElementById('login-form').addEventListener('submit', handleLogin);
+
+        function handleLogin(e) {
+            e.preventDefault();
+            const username = document.getElementById('login-username').value;
+            const password = document.getElementById('login-password').value;
+            const errorMsg = document.getElementById('login-error-msg');
+            
+            errorMsg.classList.add('hidden');
+
+            const userConfig = MOCK_USERS[username];
+
+            if (userConfig && userConfig.password === password) {
+                window.isLoggedIn = true;
+                window.currentUserRole = userConfig.role;
+                document.getElementById('user-role-display').textContent = userConfig.roleDisplay;
+                closeModal('login-modal');
+                showToast(`Selamat datang, ${userConfig.roleDisplay}!`);
+                
+                // Mulai listener data setelah login berhasil
+                startDataListeners();
+                
+                // Render ulang menu dan batasi akses
+                updateNavigationAccess();
+                // Panggil renderActiveMenu sekali di sini, nanti akan dipanggil ulang saat data selesai dimuat
+                renderActiveMenu('dashboard'); 
+
+            } else {
+                errorMsg.classList.remove('hidden');
+            }
+        }
+        
+        function updateNavigationAccess() {
+            const navItems = document.querySelectorAll('.nav-item');
+            navItems.forEach(item => {
+                item.classList.remove('disabled');
+                
+                // Hapus listener lama untuk menghindari duplikasi
+                item.removeEventListener('click', handleMenuClick);
+                item.removeEventListener('click', handleRestrictedMenuClick);
+
+
+                // Batasi akses untuk Operator
+                if (window.currentUserRole === 'Operator') {
+                    const restrictedMenus = ['data_siswa', 'laporan', 'pengaturan'];
+                    if (restrictedMenus.includes(item.dataset.menu)) {
+                        item.classList.add('disabled');
+                        item.addEventListener('click', handleRestrictedMenuClick);
+                    } else {
+                        item.addEventListener('click', handleMenuClick);
+                    }
+                } else {
+                    // Pastikan semua listener terpasang untuk Admin
+                    item.addEventListener('click', handleMenuClick);
+                }
+            });
+        }
+        
+        function handleMenuClick(e) {
+            e.preventDefault();
+            const item = e.currentTarget;
+
+            document.querySelectorAll('.nav-item').forEach(nav => nav.classList.remove('active'));
+            item.classList.add('active');
+            renderActiveMenu(item.dataset.menu);
+        }
+        
+        function handleRestrictedMenuClick(e) {
+            e.preventDefault();
+            showToast("Akses ditolak. Fitur ini hanya untuk Pengawas (Admin).", 'bg-red-600');
+        }
+
+        // --- MANAJEMEN DATA SISWA (CRUD) ---
+
+        // Buka modal untuk tambah/edit siswa
+        window.openStudentModal = (studentId = null) => {
+            const title = document.getElementById('modal-title');
+            const nisInput = document.getElementById('nis-input');
+            const nameInput = document.getElementById('name-input');
+            const classInput = document.getElementById('class-input');
+            const idInput = document.getElementById('student-id-input');
+            document.getElementById('nis-error').classList.add('hidden');
+
+            if (studentId) {
+                const student = window.students[studentId];
+                if (!student) {
+                    showToast("Siswa tidak ditemukan.", 'bg-red-600');
+                    return;
+                }
+                title.textContent = "Edit Data Siswa";
+                nisInput.value = student.nis;
+                nameInput.value = student.name;
+                classInput.value = student.class;
+                idInput.value = studentId;
+                nisInput.readOnly = true; // NIS tidak bisa diubah
+            } else {
+                title.textContent = "Tambah Siswa Baru";
+                nisInput.value = '';
+                nameInput.value = '';
+                classInput.value = '';
+                idInput.value = '';
+                nisInput.readOnly = false;
+            }
+            openModal('student-modal');
+        };
+
+        // Simpan Siswa (Add/Edit)
+        document.getElementById('student-form').addEventListener('submit', window.saveStudent = async (e) => {
+            e.preventDefault();
+            if (!db) { showToast("Sistem belum siap.", 'bg-red-600'); return; }
+
+            const studentId = document.getElementById('student-id-input').value;
+            const nis = document.getElementById('nis-input').value.trim();
+            const name = document.getElementById('name-input').value.trim();
+            const className = document.getElementById('class-input').value.trim();
+            const nisError = document.getElementById('nis-error');
+
+            nisError.classList.add('hidden');
+
+            // Cek duplikasi NIS (hanya saat tambah baru)
+            if (!studentId) {
+                const isNisDuplicate = Object.values(window.students).some(s => s.nis === nis);
+                if (isNisDuplicate) {
+                    nisError.textContent = "NIS sudah terdaftar. Gunakan NIS lain.";
+                    nisError.classList.remove('hidden');
+                    return;
+                }
+            }
+
+            const studentRef = doc(db, STUDENTS_PATH(), studentId || crypto.randomUUID());
+            const isEdit = !!studentId;
+            let data;
+            
+            if (isEdit) {
+                data = {
+                    name,
+                    class: className,
+                    updatedAt: serverTimestamp()
+                };
+            } else {
+                data = {
+                    nis,
+                    name,
+                    class: className,
+                    currentBalance: 0,
+                    createdAt: serverTimestamp(),
+                    createdBy: window.currentUserRole + '/' + userId
+                };
+            }
+
+            try {
+                await setDoc(studentRef, data, { merge: true });
+                closeModal('student-modal');
+                showToast(`Data siswa ${name} berhasil di${isEdit ? 'update' : 'tambah'}!`);
+            } catch (error) {
+                console.error("Error saving student:", error);
+                showToast(`Gagal menyimpan data siswa: ${error.message}`, 'bg-red-600');
+            }
+        });
+
+        // Hapus Siswa
+        window.deleteStudent = async (studentId) => {
+            if (window.currentUserRole !== 'Admin') {
+                showToast("Akses ditolak. Hanya Admin yang dapat menghapus siswa.", 'bg-red-600');
+                return;
+            }
+            const student = window.students[studentId];
+            if (!student) return;
+
+            // Gunakan modal kustom (simulasi) karena alert() tidak diizinkan
+            if (!confirm(`Apakah Anda yakin ingin menghapus siswa ${student.name} (NIS: ${student.nis})? Semua data transaksi akan tetap tersimpan.`)) {
+                return;
+            }
+
+            try {
+                // Hapus dokumen siswa
+                await deleteDoc(doc(db, STUDENTS_PATH(), studentId));
+                showToast(`Siswa ${student.name} berhasil dihapus.`, 'bg-green-600');
+            } catch (error) {
+                console.error("Error deleting student:", error);
+                showToast(`Gagal menghapus siswa: ${error.message}`, 'bg-red-600');
+            }
+        };
+
+        // --- MANAJEMEN TRANSAKSI (ATOMIC) ---
+        
+        // Listener input pencarian siswa di modal
+        document.getElementById('student-search-input').addEventListener('input', handleStudentSearch);
+        document.getElementById('transaction-type-input').addEventListener('change', checkTransactionValidity);
+        document.getElementById('amount-input').addEventListener('input', checkTransactionValidity);
+
+        function handleStudentSearch(e) {
+            const queryText = e.target.value.toLowerCase().trim();
+            const listContainer = document.getElementById('student-selection-list');
+            const selectedInfo = document.getElementById('selected-student-info');
+            
+            selectedStudentData = null;
+            document.getElementById('selected-student-id').value = '';
+            selectedInfo.classList.add('hidden');
+            listContainer.innerHTML = '';
+            checkTransactionValidity();
+
+            if (queryText.length < 3) {
+                listContainer.classList.add('hidden');
+                return;
+            }
+
+            const results = Object.values(window.students).filter(student => 
+                student.name.toLowerCase().includes(queryText) || student.nis.includes(queryText)
+            ).slice(0, 5); // Ambil 5 hasil teratas
+
+            if (results.length > 0) {
+                listContainer.classList.remove('hidden');
+                results.forEach(student => {
+                    const item = document.createElement('div');
+                    item.className = 'p-3 border-b border-gray-100 cursor-pointer hover:bg-blue-50';
+                    item.innerHTML = `<p class="font-semibold">${student.name}</p><p class="text-xs text-gray-500">NIS: ${student.nis}, Kelas: ${student.class}</p>`;
+                    item.addEventListener('click', () => selectStudent(student));
+                    listContainer.appendChild(item);
+                });
+            } else {
+                listContainer.classList.remove('hidden');
+                listContainer.innerHTML = '<div class="p-3 text-gray-500 text-sm text-center">Tidak ada siswa ditemukan.</div>';
+            }
+        }
+
+        function selectStudent(student) {
+            selectedStudentData = student;
+            document.getElementById('selected-student-id').value = student.id;
+            document.getElementById('student-search-input').value = `${student.name} (${student.nis})`;
+            document.getElementById('student-selection-list').classList.add('hidden');
+
+            const selectedInfo = document.getElementById('selected-student-info');
+            selectedInfo.innerHTML = `
+                <p class="font-semibold text-gray-800">Siswa Terpilih: ${student.name}</p>
+                <p class="text-sm text-gray-600">Kelas: ${student.class} | Saldo Saat Ini: <span class="font-bold text-blue-600">${window.formatCurrency(student.currentBalance || 0)}</span></p>
+            `;
+            selectedInfo.classList.remove('hidden');
+            checkTransactionValidity();
+        }
+
+        function checkTransactionValidity() {
+            const type = document.getElementById('transaction-type-input').value;
+            const amount = parseInt(document.getElementById('amount-input').value) || 0;
+            const submitBtn = document.getElementById('submit-transaction-btn');
+            const warning = document.getElementById('withdrawal-warning');
+
+            warning.classList.add('hidden');
+
+            if (!selectedStudentData || amount <= 0) {
+                submitBtn.disabled = true;
+                return;
+            }
+            
+            let isValid = true;
+
+            if (type === 'PENARIKAN') {
+                if (amount > selectedStudentData.currentBalance) {
+                    warning.classList.remove('hidden');
+                    isValid = false;
+                }
+            }
+            
+            submitBtn.disabled = !isValid;
+        }
+
+        // Catat Transaksi (menggunakan Firestore Transaction)
+        document.getElementById('transaction-form').addEventListener('submit', window.recordTransaction = async (e) => {
+            e.preventDefault();
+            if (!db || !selectedStudentData) { showToast("Data transaksi tidak valid.", 'bg-red-600'); return; }
+
+            const type = document.getElementById('transaction-type-input').value;
+            const amount = parseInt(document.getElementById('amount-input').value);
+            const studentId = document.getElementById('selected-student-id').value;
+            const submitBtn = document.getElementById('submit-transaction-btn');
+            const studentName = selectedStudentData.name;
+
+            if (submitBtn.disabled) return; // Jangan lanjutkan jika tombol disabled (misal: saldo kurang)
+
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Memproses...';
+
+            const studentRef = doc(db, STUDENTS_PATH(), studentId);
+            const transactionRef = collection(db, TRANSACTIONS_PATH());
+
+            try {
+                await runTransaction(db, async (transaction) => {
+                    const studentDoc = await transaction.get(studentRef);
+
+                    if (!studentDoc.exists()) {
+                        throw "Student document does not exist!";
+                    }
+
+                    const currentBalance = studentDoc.data().currentBalance || 0;
+                    let newBalance;
+
+                    if (type === 'SETORAN') {
+                        newBalance = currentBalance + amount;
+                    } else if (type === 'PENARIKAN') {
+                        if (amount > currentBalance) {
+                            throw "Jumlah penarikan melebihi saldo.";
+                        }
+                        newBalance = currentBalance - amount;
+                    } else {
+                        throw "Jenis transaksi tidak valid.";
+                    }
+
+                    // 1. Update saldo siswa
+                    transaction.update(studentRef, { 
+                        currentBalance: newBalance,
+                        updatedAt: serverTimestamp()
+                    });
+
+                    // 2. Catat transaksi
+                    transaction.set(doc(transactionRef), {
+                        studentId: studentId,
+                        type: type,
+                        amount: amount,
+                        prevBalance: currentBalance,
+                        newBalance: newBalance,
+                        operator: window.currentUserRole,
+                        operatorId: userId,
+                        timestamp: serverTimestamp()
+                    });
+                });
+
+                closeModal('transaction-modal');
+                // Reset form
+                document.getElementById('transaction-form').reset();
+                document.getElementById('selected-student-info').classList.add('hidden');
+                selectedStudentData = null;
+                
+                showToast(`Transaksi ${type} Rp${amount.toLocaleString('id-ID')} untuk ${studentName} berhasil dicatat.`);
+                
+            } catch (error) {
+                console.error("Transaction failed:", error);
+                showToast(`Transaksi Gagal: ${error.message || 'Terjadi kesalahan sistem.'}`, 'bg-red-600');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Catat Transaksi';
+            }
+        });
+
+        // --- MANAJEMEN PENGATURAN ---
+        document.getElementById('settings-form')?.addEventListener('submit', window.saveAppSettings = async (e) => {
+            e.preventDefault();
+            if (!db) { showToast("Sistem belum siap.", 'bg-red-600'); return; }
+
+            const appName = document.getElementById('setting-app-name').value.trim();
+            const address = document.getElementById('setting-address').value.trim();
+
+            const settingsRef = doc(db, SETTINGS_PATH(), APP_INFO_DOC_ID);
+
+            try {
+                await setDoc(settingsRef, {
+                    appName: appName,
+                    address: address,
+                    updatedAt: serverTimestamp(),
+                    updatedBy: window.currentUserRole + '/' + userId
+                }, { merge: true });
+
+                showToast("Pengaturan aplikasi berhasil disimpan!");
+            } catch (error) {
+                console.error("Error saving settings:", error);
+                showToast(`Gagal menyimpan pengaturan: ${error.message}`, 'bg-red-600');
+            }
+        });
+
+
+        // --- DYNAMIC CONTENT RENDERERS ---
+
+        function renderDashboard(container) {
+            const totalStudents = Object.keys(window.students).length;
+            const totalTransactions = window.transactions.length;
+
+            let last5TransactionsHtml = window.transactions.slice(0, 5).map(t => {
+                const student = window.students[t.studentId] || { name: 'Siswa Dihapus', class: 'NIS: ' + t.studentId.substring(0, 8) };
+                const typeColor = t.type === 'SETORAN' ? 'text-green-600 bg-green-100' : 'text-red-600 bg-red-100';
+                return `
+                    <li class="p-3 border-b border-gray-100 flex justify-between items-center">
+                        <div>
+                            <p class="font-semibold">${student.name} (${student.class})</p>
+                            <p class="text-xs text-gray-500">${window.formatDate(t.timestamp)}</p>
+                        </div>
+                        <span class="font-bold text-sm ${typeColor} px-3 py-1 rounded-full">${t.type === 'SETORAN' ? '+' : '-'} ${window.formatCurrency(t.amount)}</span>
+                    </li>
+                `;
+            }).join('');
+
+            if (last5TransactionsHtml === '') {
+                last5TransactionsHtml = `<li class="p-3 text-center text-gray-500">Belum ada transaksi yang tercatat.</li>`;
+            }
+
+            container.innerHTML = `
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                    <!-- Card 1: Total Saldo -->
+                    <div class="bg-white p-6 rounded-xl shadow-lg border-b-4 border-blue-500">
+                        <div class="flex items-center justify-between">
+                            <i data-lucide="banknote" class="w-8 h-8 text-blue-500"></i>
+                            <span class="text-sm font-medium text-gray-500">Total Saldo Tabungan</span>
+                        </div>
+                        <p class="mt-2 text-3xl font-extrabold text-gray-900">${window.formatCurrency(totalBalance)}</p>
+                    </div>
+
+                    <!-- Card 2: Total Siswa -->
+                    <div class="bg-white p-6 rounded-xl shadow-lg border-b-4 border-indigo-500">
+                        <div class="flex items-center justify-between">
+                            <i data-lucide="graduation-cap" class="w-8 h-8 text-indigo-500"></i>
+                            <span class="text-sm font-medium text-gray-500">Jumlah Siswa Tercatat</span>
+                        </div>
+                        <p class="mt-2 text-3xl font-extrabold text-gray-900">${totalStudents}</p>
+                    </div>
+
+                    <!-- Card 3: Total Transaksi -->
+                    <div class="bg-white p-6 rounded-xl shadow-lg border-b-4 border-teal-500">
+                        <div class="flex items-center justify-between">
+                            <i data-lucide="receipt-text" class="w-8 h-8 text-teal-500"></i>
+                            <span class="text-sm font-medium text-gray-500">Total Transaksi</span>
+                        </div>
+                        <p class="mt-2 text-3xl font-extrabold text-gray-900">${totalTransactions}</p>
+                    </div>
+                </div>
+
+                <!-- Recent Transactions Panel -->
+                <div class="bg-white p-6 rounded-xl shadow-lg">
+                    <h2 class="text-xl font-bold text-gray-800 border-b pb-3 mb-4 flex justify-between items-center">
+                        <span class="flex items-center"><i data-lucide="clock" class="w-5 h-5 mr-2 text-blue-500"></i> 5 Transaksi Terbaru</span>
+                        <button onclick="handleMenuClick({ currentTarget: document.querySelector('[data-menu=\"transaksi\"]'), preventDefault: () => {} })" class="text-sm text-blue-600 hover:text-blue-800 transition duration-150">Lihat Semua Transaksi &rarr;</button>
+                    </h2>
+                    <ul class="divide-y divide-gray-50">
+                        ${last5TransactionsHtml}
+                    </ul>
+                </div>
+            `;
+        }
+
+        function renderDataSiswa(container) {
+            const studentsArray = Object.values(window.students).sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+            
+            const studentRows = studentsArray.map(student => `
+                <tr class="hover:bg-gray-50">
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${student.nis || '-'}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${student.name || '-'}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${student.class || '-'}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-semibold text-blue-600">${window.formatCurrency(student.currentBalance || 0)}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                        <button onclick="openStudentModal('${student.id}')" class="text-indigo-600 hover:text-indigo-900 mr-3" title="Edit">
+                            <i data-lucide="square-pen" class="w-5 h-5"></i>
+                        </button>
+                        <button onclick="deleteStudent('${student.id}')" class="text-red-600 hover:text-red-900" title="Hapus">
+                            <i data-lucide="trash-2" class="w-5 h-5"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+
+            container.innerHTML = `
+                <div class="bg-white p-6 rounded-xl shadow-lg">
+                    <div class="flex justify-between items-center mb-6">
+                        <p class="text-lg font-semibold text-gray-700">Total Siswa: ${studentsArray.length}</p>
+                        <button onclick="openStudentModal()" class="px-4 py-2 bg-blue-600 text-white rounded-xl shadow-md hover:bg-blue-700 transition duration-150 flex items-center">
+                            <i data-lucide="user-plus" class="w-5 h-5 mr-2"></i> Tambah Siswa
+                        </button>
+                    </div>
+
+                    <div class="overflow-x-auto border border-gray-200 rounded-xl">
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">NIS</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nama</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Kelas</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Saldo Tabungan</th>
+                                    <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody class="bg-white divide-y divide-gray-200">
+                                ${studentRows || '<tr><td colspan="5" class="px-6 py-4 text-center text-gray-500">Belum ada data siswa. Silakan tambahkan siswa baru.</td></tr>'}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderTransaksi(container) {
+            container.innerHTML = `
+                <div class="p-8 text-center bg-white rounded-xl shadow-lg border-b-4 border-blue-600">
+                    <i data-lucide="wallet" class="w-12 h-12 text-blue-600 mx-auto mb-4"></i>
+                    <h2 class="text-xl font-bold mb-2">Pencatatan Transaksi Tabungan</h2>
+                    <p class="text-gray-600 mb-6">Gunakan tombol di bawah ini untuk mencatat Setoran (Menambah Saldo) atau Penarikan (Mengurangi Saldo) tabungan siswa.</p>
+                    <button onclick="openModal('transaction-modal')" class="px-6 py-3 bg-green-600 text-white font-semibold rounded-xl shadow-lg hover:bg-green-700 transition duration-150 flex items-center mx-auto">
+                        <i data-lucide="dollar-sign" class="w-5 h-5 mr-2"></i> Mulai Transaksi Baru
+                    </button>
+                </div>
+            `;
+            // Pastikan modal direset setiap kali dibuka
+            document.getElementById('transaction-modal').addEventListener('click', () => {
+                document.getElementById('transaction-form').reset();
+                document.getElementById('selected-student-info').classList.add('hidden');
+                document.getElementById('student-selection-list').classList.add('hidden');
+                selectedStudentData = null;
+                checkTransactionValidity();
+            }, { once: true });
+        }
+
+        function renderLaporan(container) {
+            const transactionsArray = window.transactions;
+            const transactionsHtml = transactionsArray.map(t => {
+                const student = window.students[t.studentId] || { name: 'Siswa Dihapus', class: 'NIS: ' + t.studentId.substring(0, 8) };
+                const isDeposit = t.type === 'SETORAN';
+                const typeColor = isDeposit ? 'text-green-600' : 'text-red-600';
+                const sign = isDeposit ? '+' : '-';
+
+                return `
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${window.formatDate(t.timestamp)}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${student.name}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${student.class}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${t.type}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-semibold ${typeColor}">${sign} ${window.formatCurrency(t.amount)}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${window.formatCurrency(t.prevBalance || 0)}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-bold text-blue-600">${window.formatCurrency(t.newBalance || 0)}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${t.operator}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            // Hitung Mutasi Total
+            const totalSetoran = transactionsArray.filter(t => t.type === 'SETORAN').reduce((sum, t) => sum + t.amount, 0);
+            const totalPenarikan = transactionsArray.filter(t => t.type === 'PENARIKAN').reduce((sum, t) => sum + t.amount, 0);
+
+            container.innerHTML = `
+                <div class="bg-white p-6 rounded-xl shadow-lg mb-8">
+                    <h2 class="text-xl font-bold mb-4 text-gray-800 flex items-center">
+                        <i data-lucide="trending-up" class="w-6 h-6 mr-2 text-teal-600"></i> Ringkasan Mutasi
+                    </h2>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div class="p-4 bg-green-50 rounded-xl border border-green-200">
+                            <p class="text-sm text-green-700">Total Setoran</p>
+                            <p class="text-xl font-bold text-green-900">${window.formatCurrency(totalSetoran)}</p>
+                        </div>
+                        <div class="p-4 bg-red-50 rounded-xl border border-red-200">
+                            <p class="text-sm text-red-700">Total Penarikan</p>
+                            <p class="text-xl font-bold text-red-900">${window.formatCurrency(totalPenarikan)}</p>
+                        </div>
+                        <div class="p-4 bg-blue-50 rounded-xl border border-blue-200">
+                            <p class="text-sm text-blue-700">Saldo Akhir Total</p>
+                            <p class="text-xl font-bold text-blue-900">${window.formatCurrency(totalBalance)}</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-white p-6 rounded-xl shadow-lg">
+                    <h2 class="text-xl font-bold mb-4 text-gray-800 flex items-center">
+                        <i data-lucide="list-ordered" class="w-6 h-6 mr-2 text-indigo-600"></i> Detail Semua Transaksi (${transactionsArray.length})
+                    </h2>
+                    <div class="overflow-x-auto border border-gray-200 rounded-xl">
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Waktu</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Siswa</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Kelas</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Jenis</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Jumlah</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Saldo Awal</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Saldo Akhir</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Operator</th>
+                                </tr>
+                            </thead>
+                            <tbody class="bg-white divide-y divide-gray-200">
+                                ${transactionsHtml || '<tr><td colspan="8" class="px-6 py-4 text-center text-gray-500">Belum ada data transaksi.</td></tr>'}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderPengaturan(container) {
+            container.innerHTML = `
+                <div class="bg-white p-6 rounded-xl shadow-lg border-b-4 border-orange-500 max-w-xl">
+                    <h2 class="text-xl font-bold mb-6 text-gray-800 flex items-center">
+                        <i data-lucide="settings" class="w-6 h-6 mr-2 text-orange-500"></i> Pengaturan Aplikasi
+                    </h2>
+                    <form id="settings-form">
+                        <div class="mb-4">
+                            <label for="setting-app-name" class="block text-sm font-medium text-gray-700 mb-1">Nama Aplikasi/Sekolah</label>
+                            <input type="text" id="setting-app-name" required value="${window.appSettings.appName}" class="w-full px-4 py-2 border border-gray-300 rounded-xl focus:ring-blue-500 focus:border-blue-500">
+                        </div>
+                        <div class="mb-6">
+                            <label for="setting-address" class="block text-sm font-medium text-gray-700 mb-1">Alamat Sekolah</label>
+                            <input type="text" id="setting-address" required value="${window.appSettings.address}" class="w-full px-4 py-2 border border-gray-300 rounded-xl focus:ring-blue-500 focus:border-blue-500">
+                        </div>
+                        <button type="submit" class="px-5 py-2 text-white bg-orange-600 rounded-xl hover:bg-orange-700 transition duration-150 font-semibold">Simpan Pengaturan</button>
+                    </form>
+                </div>
+                <!-- Instruksi untuk Pengawas -->
+                <div class="mt-6 p-4 bg-yellow-50 border border-yellow-200 rounded-xl max-w-xl">
+                    <p class="font-semibold text-yellow-800 flex items-center">
+                        <i data-lucide="alert-triangle" class="w-5 h-5 mr-2"></i> Perhatian Pengawas (Admin)
+                    </p>
+                    <p class="text-sm text-yellow-700 mt-2">Perubahan di menu ini akan memengaruhi tampilan aplikasi untuk semua pengguna. Pastikan nama aplikasi dan alamat sudah benar.</p>
+                </div>
+            `;
+        }
+        
+        // --- STARTUP INITIATION ---
+        initializeFirebase().then(() => {
+            // Setelah Auth ready, tampilkan modal login jika belum login
+            if (!window.isLoggedIn) {
+                openModal('login-modal');
+                updateNavigationAccess();
+            }
+        });
+        
+    </script>
+</body>
+</html>
